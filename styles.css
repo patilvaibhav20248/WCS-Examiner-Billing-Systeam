@@ -181,8 +181,8 @@ td {
     text-align: left !important;
 }
 
-input[type="text"],
-input[type="number"] {
+input[type="text"]:not(.login-input),
+input[type="number"]:not(.login-input) {
     width: 100%;
     border: none;
     background: transparent;
@@ -819,9 +819,9 @@ ul.bullet-list li {
 .login-input:-webkit-autofill:active {
     -webkit-text-fill-color: #ffffff !important;
     caret-color: #ffffff !important;
-    -webkit-box-shadow: 0 0 0px 1000px #0f172a inset !important;
-    box-shadow: 0 0 0px 1000px #0f172a inset !important;
-    background-color: #0f172a !important;
+    -webkit-box-shadow: 0 0 0px 1000px transparent inset !important;
+    box-shadow: 0 0 0px 1000px transparent inset !important;
+    background-color: transparent !important;
     transition: background-color 5000000s ease-in-out 0s, color 5000000s ease-in-out 0s !important;
     color-scheme: dark !important;
 }
@@ -3208,8 +3208,8 @@ body.logged-in {
 }
 
 /* Interactive Input Styling (Web View Only) */
-input[type="text"]:not(.raw-print),
-input[type="number"]:not(.raw-print) {
+input[type="text"]:not(.raw-print):not(.login-input),
+input[type="number"]:not(.raw-print):not(.login-input) {
     border: 1px solid #d1d5db;
     background: #fbfcfe;
     border-radius: 4px;
@@ -3219,14 +3219,14 @@ input[type="number"]:not(.raw-print) {
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-input[type="text"]:hover,
-input[type="number"]:hover {
+input[type="text"]:not(.login-input):hover,
+input[type="number"]:not(.login-input):hover {
     border-color: #94a3b8;
     background: #ffffff;
 }
 
-input[type="text"]:focus,
-input[type="number"]:focus,
+input[type="text"]:not(.login-input):focus,
+input[type="number"]:not(.login-input):focus,
 input[type="date"]:focus,
 select:focus {
     outline: none !important;
