@@ -5271,16 +5271,22 @@ document.addEventListener('DOMContentLoaded', () => {
             bindCandLock();
         };
 
-        const switchEnterView = (viewId) => {
-            portal.querySelectorAll('.enter-tab').forEach(b => b.classList.toggle('on', b.dataset.enterView === viewId));
+        const switchEnterView = (viewId, scrollToEnter = false) => {
+            document.querySelectorAll('.enter-tab[data-enter-view]').forEach(b => b.classList.toggle('on', b.dataset.enterView === viewId));
             portal.querySelectorAll('.enter-view').forEach(v => v.classList.toggle('on', v.id === viewId));
+            if (scrollToEnter) {
+                portal.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
         };
 
+        document.addEventListener('click', (e) => {
+            const tab = e.target.closest('.enter-tab[data-enter-view]');
+            if (tab) { switchEnterView(tab.dataset.enterView, true); return; }
+        });
+
         portal.addEventListener('click', (e) => {
-            const tab = e.target.closest('.enter-tab');
-            if (tab) { switchEnterView(tab.dataset.enterView); return; }
             const nxt = e.target.closest('[data-enter-next]');
-            if (nxt) { switchEnterView(nxt.dataset.enterNext); return; }
+            if (nxt) { switchEnterView(nxt.dataset.enterNext, true); return; }
 
             const delEx = e.target.closest('[data-delex]');
             if (delEx) { S.examiners.splice(+delEx.dataset.delex, 1); renderEx(); saveEnter(); syncEnterToPages(); return; }
