@@ -3022,8 +3022,7 @@ body.logged-in {
 /* Executive Sub-Bar: Live Session & Quick Stats */
 .portal-executive-bar {
     width: 100%;
-    position: sticky;
-    top: 62px;
+    position: relative;
     z-index: 9990;
     background: rgba(30, 41, 59, 0.92);
     backdrop-filter: blur(16px);
@@ -3032,7 +3031,7 @@ body.logged-in {
     box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.2);
     padding: 8px 24px;
     box-sizing: border-box;
-    margin-bottom: 30px;
+    margin-bottom: 18px;
     font-family: var(--font-ui) !important;
 }
 
