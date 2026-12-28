@@ -1061,13 +1061,8 @@ body.logged-in {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-.nav-content-container::-webkit-scrollbar {
-    display: none;
+    gap: 8px 12px;
+    flex-wrap: wrap;
 }
 
 .nav-brand-group {
@@ -3509,20 +3504,25 @@ body.pdf-export-mode select {
 }
 
 #main-nav .nav-tab {
-    padding: 5px 8px;
-    font-size: 11.5px;
+    padding: 5px 9px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
 #main-nav .nav-actions-group {
-    flex-wrap: nowrap;
-    gap: 5px;
-    flex-shrink: 0;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 #main-nav .nav-btn {
-    padding: 5px 9px;
-    font-size: 11.5px;
+    padding: 5px 11px;
+    font-size: 12px;
     white-space: nowrap;
 }
 
