@@ -11,7 +11,7 @@
         href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="icon" type="image/webp" href="college-logo.webp">
-    <link rel="stylesheet" href="styles.css?v=58.0">
+    <link rel="stylesheet" href="styles.css?v=59.0">
 </head>
 
 <body style="word-wrap: break-word;">
@@ -95,6 +95,22 @@
 
     <div id="app-container" style="display: none;">
         <nav id="main-nav" class="top-navbar no-print">
+            <!-- Enter Navigation Bar at Upper Side -->
+            <div class="enter-header-bar enter-in-navbar" id="enter-header-bar">
+                <div class="enter-nav-tabs" id="enter-nav-tabs">
+                    <span class="enter-grp-label">Enter</span>
+                    <button type="button" class="enter-tab on" data-enter-view="enter-exam">1. Exam details</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-examiners">2. Examiners</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-staff">3. Lab staff</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-att">4. Attendance</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-rates">Rate chart</button>
+                </div>
+                <div class="enter-header-actions">
+                    <span id="enter-sync-badge" class="enter-sync-badge" title="Changes automatically copy into Sheets 1–8 below">Auto-synced to Sheets 1–8</span>
+                    <button type="button" id="enter-load-sample" class="enter-btn-sec" title="Fill Enter forms with example data">Load Example</button>
+                    <button type="button" onclick="scrollToPage('page1')" class="enter-btn-pri" title="Scroll down to view auto-filled Sheets 1–8">View Filled Sheets &darr;</button>
+                </div>
+            </div>
             <div class="nav-content-container">
                 <a href="#page1" class="nav-brand-group" title="Willingdon College Autonomous Exam Portal">
                     <img src="college-logo.webp" alt="Willingdon College Crest" class="nav-brand-logo">
@@ -227,22 +243,6 @@
                         </svg>
                         <span>Logout</span>
                     </button>
-                </div>
-            </div>
-            <!-- Enter Navigation Bar inside Upper Navigation Bar -->
-            <div class="enter-header-bar enter-in-navbar" id="enter-header-bar">
-                <div class="enter-nav-tabs" id="enter-nav-tabs">
-                    <span class="enter-grp-label">Enter</span>
-                    <button type="button" class="enter-tab on" data-enter-view="enter-exam">1. Exam details</button>
-                    <button type="button" class="enter-tab" data-enter-view="enter-examiners">2. Examiners</button>
-                    <button type="button" class="enter-tab" data-enter-view="enter-staff">3. Lab staff</button>
-                    <button type="button" class="enter-tab" data-enter-view="enter-att">4. Attendance</button>
-                    <button type="button" class="enter-tab" data-enter-view="enter-rates">Rate chart</button>
-                </div>
-                <div class="enter-header-actions">
-                    <span id="enter-sync-badge" class="enter-sync-badge" title="Changes automatically copy into Sheets 1–8 below">Auto-synced to Sheets 1–8</span>
-                    <button type="button" id="enter-load-sample" class="enter-btn-sec" title="Fill Enter forms with example data">Load Example</button>
-                    <button type="button" onclick="scrollToPage('page1')" class="enter-btn-pri" title="Scroll down to view auto-filled Sheets 1–8">View Filled Sheets &darr;</button>
                 </div>
             </div>
             <!-- Dynamic Glowing Animated Laser Runner -->
@@ -3137,7 +3137,7 @@ line-height:115%'><span lang=EN-US>&nbsp;</span></p>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script>if (typeof XLSX === 'undefined') { document.write('<script src="xlsx.full.min.js"><\/script>'); }</script>
     <script src="login-3d.js?v=25.0"></script>
-    <script src="script.js?v=58.0"></script>
+    <script src="script.js?v=59.0"></script>
 </body>
 
 </html>

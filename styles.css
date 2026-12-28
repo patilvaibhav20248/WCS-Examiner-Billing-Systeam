@@ -3420,10 +3420,10 @@ body.pdf-export-mode select {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: rgba(255, 255, 255, 0.05);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 8px 18px;
-    margin: 8px -24px -10px -24px;
+    background: rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 8px 24px;
+    margin: -10px -24px 10px -24px;
 }
 
 .enter-nav-tabs {
