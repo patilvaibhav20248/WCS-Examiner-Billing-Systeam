@@ -3405,8 +3405,10 @@ body.pdf-export-mode select {
    FRONT ENTER PORTAL (1. Exam details, 2. Examiners, 3. Lab staff, 4. Attendance, Rate chart)
    ============================================================ */
 .enter-portal {
+    width: 100%;
     max-width: 1120px;
-    margin: 22px auto 26px auto;
+    box-sizing: border-box;
+    margin: 18px auto 26px auto;
     padding: 0 16px;
     font-family: var(--font-ui, 'Inter', 'Segoe UI', sans-serif);
     color: #1e293b;
@@ -3414,8 +3416,8 @@ body.pdf-export-mode select {
 
 .enter-header-bar {
     position: sticky;
-    top: 58px;
-    z-index: 95;
+    top: 108px;
+    z-index: 9980;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -3533,8 +3535,10 @@ body.pdf-export-mode select {
     color: #475569;
 }
 
-.enter-vform input,
-.enter-vform select {
+#enter-portal .enter-vform input,
+#enter-portal .enter-vform select {
+    width: 100%;
+    box-sizing: border-box;
     padding: 7px 10px;
     border: 1px solid #cbd5e1;
     border-radius: 7px;
@@ -3542,25 +3546,27 @@ body.pdf-export-mode select {
     font-family: inherit;
     color: #0f172a;
     background: #ffffff;
+    text-align: left;
     transition: border-color 0.15s, box-shadow 0.15s;
 }
 
-.enter-vform input:focus,
-.enter-vform select:focus {
+#enter-portal .enter-vform input:focus,
+#enter-portal .enter-vform select:focus {
     outline: none;
     border-color: #2563eb;
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    background: #ffffff;
 }
 
-.enter-vform input:disabled,
-.enter-vform input.enter-calc {
+#enter-portal .enter-vform input:disabled,
+#enter-portal .enter-vform input.enter-calc {
     background: #f8fafc;
     color: #334155;
     font-weight: 700;
     border-color: #e2e8f0;
 }
 
-.enter-vform label.enter-chk {
+#enter-portal .enter-vform label.enter-chk {
     flex-direction: row;
     align-items: center;
     gap: 8px;
@@ -3569,7 +3575,7 @@ body.pdf-export-mode select {
     grid-column: 1 / -1;
 }
 
-.enter-vform label.enter-chk input[type="checkbox"] {
+#enter-portal .enter-vform label.enter-chk input[type="checkbox"] {
     width: 16px;
     height: 16px;
     accent-color: #1b365d;
@@ -3720,33 +3726,37 @@ body.pdf-export-mode select {
     background: #ffffff;
 }
 
-.enter-att-table {
+#enter-portal .enter-att-table {
     width: 100%;
     border-collapse: collapse;
+    border: none;
     font-size: 12.5px;
 }
 
-.enter-att-table th {
+#enter-portal .enter-att-table th {
     background: #f1f5f9;
     color: #1b365d;
     font-weight: 700;
     text-align: left;
     padding: 8px 8px;
+    border: none;
     border-bottom: 1px solid #cbd5e1;
     white-space: nowrap;
 }
 
-.enter-att-table td {
+#enter-portal .enter-att-table td {
     padding: 6px 6px;
+    border: none;
     border-bottom: 1px solid #e2e8f0;
     vertical-align: middle;
+    text-align: left;
 }
 
-.enter-att-table tr:last-child td {
+#enter-portal .enter-att-table tr:last-child td {
     border-bottom: none;
 }
 
-.enter-att-table input {
+#enter-portal .enter-att-table input {
     width: 100%;
     box-sizing: border-box;
     padding: 6px 8px;
@@ -3756,12 +3766,14 @@ body.pdf-export-mode select {
     font-family: inherit;
     color: #0f172a;
     background: #ffffff;
+    text-align: left;
 }
 
-.enter-att-table input:focus {
+#enter-portal .enter-att-table input:focus {
     outline: none;
     border-color: #2563eb;
     box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    background: #ffffff;
 }
 
 .enter-rules-list {
