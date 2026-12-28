@@ -3400,3 +3400,419 @@ body.pdf-export-mode select {
         transform-origin: bottom right;
     }
 }
+
+/* ============================================================
+   FRONT ENTER PORTAL (1. Exam details, 2. Examiners, 3. Lab staff, 4. Attendance, Rate chart)
+   ============================================================ */
+.enter-portal {
+    max-width: 1120px;
+    margin: 22px auto 26px auto;
+    padding: 0 16px;
+    font-family: var(--font-ui, 'Inter', 'Segoe UI', sans-serif);
+    color: #1e293b;
+}
+
+.enter-header-bar {
+    position: sticky;
+    top: 58px;
+    z-index: 95;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: linear-gradient(135deg, #1b365d 0%, #24477a 100%);
+    padding: 10px 14px;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(27, 54, 93, 0.22);
+    margin-bottom: 16px;
+}
+
+.enter-nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.enter-grp-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #fde68a;
+    padding: 0 8px 0 4px;
+}
+
+.enter-tab {
+    background: rgba(255, 255, 255, 0.1);
+    color: #e2e8f0;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    font-family: inherit;
+}
+
+.enter-tab:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.enter-tab.on {
+    background: #ffffff;
+    color: #1b365d;
+    border-color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.enter-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.enter-sync-badge {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #bbf7d0;
+    background: rgba(22, 163, 74, 0.24);
+    border: 1px solid rgba(134, 239, 172, 0.45);
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+.enter-view {
+    display: none;
+}
+
+.enter-view.on {
+    display: block;
+    animation: enterFadeIn 0.2s ease;
+}
+
+@keyframes enterFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.enter-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.enter-card h2 {
+    margin: 0 0 12px 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: #1b365d;
+    border-bottom: 1px solid #f1f5f9;
+    padding-bottom: 8px;
+}
+
+.enter-vform {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 12px 16px;
+}
+
+.enter-vform label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.enter-vform input,
+.enter-vform select {
+    padding: 7px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 13px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #ffffff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.enter-vform input:focus,
+.enter-vform select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.enter-vform input:disabled,
+.enter-vform input.enter-calc {
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    border-color: #e2e8f0;
+}
+
+.enter-vform label.enter-chk {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    cursor: pointer;
+    grid-column: 1 / -1;
+}
+
+.enter-vform label.enter-chk input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #1b365d;
+    cursor: pointer;
+}
+
+.enter-note {
+    margin: 10px 0 0 0;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+.enter-okb {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    color: #166534;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    margin-bottom: 12px;
+}
+
+.enter-warn {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    margin-bottom: 12px;
+}
+
+.enter-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.enter-toolbar h2 {
+    margin: 0;
+    border: none;
+    padding: 0;
+}
+
+.enter-sp {
+    flex: 1;
+}
+
+.enter-toolbar-end {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin: 6px 0 10px 0;
+}
+
+.enter-btn-pri {
+    background: #1b365d;
+    color: #ffffff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+}
+
+.enter-btn-pri:hover {
+    background: #24477a;
+}
+
+.enter-btn-sec {
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.enter-btn-sec:hover {
+    background: rgba(255, 255, 255, 0.25);
+}
+
+.enter-btn-del {
+    background: #fff1f2;
+    color: #be123c;
+    border: 1px solid #fecdd3;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.enter-btn-del:hover {
+    background: #ffe4e6;
+}
+
+.enter-person {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: #f8fafc;
+}
+
+.enter-ph {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.enter-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.enter-amt {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f766e;
+    background: #ccfbf1;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.enter-att-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.enter-att-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+.enter-att-table th {
+    background: #f1f5f9;
+    color: #1b365d;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 8px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+}
+
+.enter-att-table td {
+    padding: 6px 6px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: middle;
+}
+
+.enter-att-table tr:last-child td {
+    border-bottom: none;
+}
+
+.enter-att-table input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #0f172a;
+    background: #ffffff;
+}
+
+.enter-att-table input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.enter-rules-list {
+    margin: 0 0 0 18px;
+    line-height: 1.75;
+    font-size: 13px;
+    color: #334155;
+}
+
+.enter-batch-assign {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e3a8a;
+}
+
+.enter-batch-assign label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.enter-batch-assign input,
+.enter-batch-assign select {
+    padding: 4px 7px;
+    border: 1px solid #93c5fd;
+    border-radius: 5px;
+    font-size: 12px;
+    background: #ffffff;
+    width: 64px;
+}
+
+.enter-batch-assign select {
+    width: auto;
+}
+
+.nav-tab-enter .nav-tab-badge {
+    background: #f59e0b !important;
+    color: #ffffff !important;
+}
+
+@media print {
+    .enter-portal {
+        display: none !important;
+    }
+}

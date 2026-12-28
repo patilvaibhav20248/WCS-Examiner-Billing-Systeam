@@ -105,6 +105,10 @@
                 </a>
 
                 <div class="nav-tabs-group">
+                    <a href="#enter-portal" class="nav-tab nav-tab-enter" style="--item-index: 0;">
+                        <span class="nav-tab-badge">E</span>
+                        <span class="nav-tab-text">Enter Data</span>
+                    </a>
                     <a href="#page1" class="nav-tab active" style="--item-index: 1;">
                         <span class="nav-tab-badge">1</span>
                         <span class="nav-tab-text">Attendance</span>
@@ -271,6 +275,216 @@
                 </div>
             </div>
         </header>
+
+        <!-- ================= FRONT ENTER PORTAL (1. Exam details, 2. Examiners, 3. Lab staff, 4. Attendance, Rate chart) ================= -->
+        <section id="enter-portal" class="enter-portal no-print" aria-label="Enter Exam Billing Data">
+            <div class="enter-header-bar">
+                <div class="enter-nav-tabs" id="enter-nav-tabs">
+                    <span class="enter-grp-label">Enter</span>
+                    <button type="button" class="enter-tab on" data-enter-view="enter-exam">1. Exam details</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-examiners">2. Examiners</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-staff">3. Lab staff</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-att">4. Attendance</button>
+                    <button type="button" class="enter-tab" data-enter-view="enter-rates">Rate chart</button>
+                </div>
+                <div class="enter-header-actions">
+                    <span id="enter-sync-badge" class="enter-sync-badge" title="Changes automatically copy into Sheets 1–8 below">Auto-synced to Sheets 1–8</span>
+                    <button type="button" id="enter-load-sample" class="enter-btn-sec" title="Fill Enter forms with example data">Load Example</button>
+                    <button type="button" onclick="scrollToPage('page1')" class="enter-btn-pri" title="Scroll down to view auto-filled Sheets 1–8">View Filled Sheets &darr;</button>
+                </div>
+            </div>
+
+            <!-- 1. EXAM DETAILS -->
+            <div class="enter-view on" id="enter-exam">
+                <div class="enter-card">
+                    <h2>Examination</h2>
+                    <div class="enter-vform">
+                        <label>Centre (Department)<input data-ek="exam.centre" placeholder="Department of Geography"></label>
+                        <label>Academic year<input data-ek="exam.ay" placeholder="2026-27"></label>
+                        <label>Exam session (Month, Year)<input data-ek="exam.session" placeholder="March 2026"></label>
+                        <label>Programme level<select data-ek="exam.level"><option value="UG">UG</option><option value="PG">PG</option></select></label>
+                        <label>Class (rate category, Annexure 5)<select data-ek="exam.classId" id="enter-selClass"></select></label>
+                        <div id="enter-effRate"></div>
+                        <label>Class name<input data-ek="exam.className" placeholder="B.SC.IT Part - I"></label>
+                        <label>Subject<input data-ek="exam.subject" placeholder="Geography / C Programming"></label>
+                        <label>Course vertical<select data-ek="exam.vertical"><option value="Major">Major</option><option value="Major Mandatory">Major Mandatory</option><option value="Major Elective">Major Elective</option><option value="Minor">Minor</option><option value="SEC">SEC (Skill Enhancement Course)</option><option value="VSC">VSC (Vocational Skill Course)</option><option value="OE">OE (Open Elective)</option><option value="OJT">OJT (On-Job Training)</option><option value="FP">FP (Field Project)</option></select></label>
+                        <label>Course / paper (code &amp; title)<input data-ek="exam.course" placeholder="GEO-xxx Practical"></label>
+                        <label>Credits of practical paper<select data-ek="exam.credits"><option value="2">2</option><option value="4">4</option><option value="6">6</option></select></label>
+                    </div>
+                </div>
+                <div class="enter-card">
+                    <h2>Days and timings</h2>
+                    <div class="enter-vform">
+                        <label>No. of examination days<input type="number" min="0" data-ek="exam.examDays"></label>
+                        <label>Examination dates (as printed)<input data-ek="exam.examDates" placeholder="12-13 March 2026"></label>
+                        <label>Inspection date<input data-ek="exam.inspDate" placeholder="11/03/2026"></label>
+                        <label>Inspection time<input data-ek="exam.inspTime" placeholder="9:00 am"></label>
+                        <label>Exam started daily at<input data-ek="exam.start" placeholder="7.30 am"></label>
+                        <label>Exam over daily at<input data-ek="exam.end" placeholder="1.45 pm"></label>
+                        <label>Practical lasted (hours)<input type="number" min="0" step="0.5" data-ek="exam.hours"></label>
+                        <label>No. of practicals conducted<input type="number" min="0" data-ek="exam.practicals"></label>
+                        <label>Journals (term work) examined<input type="number" min="0" data-ek="exam.journals"></label>
+                        <label>Bill date<input data-ek="exam.billDate" placeholder="30/03/2026"></label>
+                    </div>
+                </div>
+                <div class="enter-card">
+                    <h2>Candidates</h2>
+                    <div class="enter-vform">
+                        <label>Candidates as per practical programme<input type="number" min="0" data-ek="exam.cand"></label>
+                        <label>Examined out of turn<input type="number" min="0" data-ek="exam.outTurn"></label>
+                        <label>Absent candidates<input type="number" min="0" data-ek="exam.absent"></label>
+                        <label>Present candidates<input id="enter-candPresent" disabled class="enter-calc"></label>
+                        <label>Total for which bill is claimed<input id="enter-candTotal" disabled class="enter-calc"></label>
+                    </div>
+                    <p class="enter-note">Present = programme + out of turn &minus; absent. The bill is claimed for the present candidates. Each examiner gets this number of students by default.</p>
+                    <div id="enter-candWarn"></div>
+                    <div id="enter-candAttNote"></div>
+                </div>
+                <div class="enter-card">
+                    <h2>Signatories</h2>
+                    <div class="enter-vform">
+                        <label>Head of Department name<input data-ek="exam.hod"></label>
+                        <label>Controller of Examinations (COE) name<input data-ek="exam.coe"></label>
+                        <label>Principal name<input data-ek="exam.principal"></label>
+                        <label>Payment received from<input data-ek="exam.payer"></label>
+                        <label>Mode of payment<select data-ek="exam.payMode"><option value="through bank account">through bank account</option><option value="in cash">in cash</option><option value="by cheque">by cheque</option></select></label>
+                    </div>
+                </div>
+                <div class="enter-card">
+                    <h2>Examiner letter and certificate</h2>
+                    <div class="enter-vform">
+                        <label>Reference No. prefix<input data-ek="exam.refPrefix" placeholder="WCS / 2026-27 /"></label>
+                        <label>Starting serial number<input type="number" min="1" data-ek="exam.refStart"></label>
+                        <label>Date of appointment letter<input data-ek="exam.letterDate" placeholder="01/11/2026"></label>
+                        <label>Date of certificate<input data-ek="exam.certDate" placeholder="23/11/2026"></label>
+                        <label>Reporting time for examiner<input data-ek="exam.reportTime" placeholder="7.00 am"></label>
+                        <label>Venue<input data-ek="exam.venue" placeholder="Department of Geography"></label>
+                    </div>
+                    <p class="enter-note">Letters and certificates apply to <b>External</b> examiners (examiners from other colleges).</p>
+                </div>
+                <div class="enter-toolbar-end">
+                    <button type="button" class="enter-btn-pri" data-enter-next="enter-examiners">Next: 2. Examiners &rarr;</button>
+                </div>
+            </div>
+
+            <!-- 2. EXAMINERS -->
+            <div class="enter-view" id="enter-examiners">
+                <div id="enter-exWarn"></div>
+                <div class="enter-card">
+                    <div class="enter-toolbar">
+                        <h2>Examiners</h2>
+                        <span class="enter-sp"></span>
+                        <button type="button" class="enter-btn-pri" id="enter-addExt">+ Add External Examiner</button>
+                        <button type="button" class="enter-btn-pri" id="enter-addInt">+ Add Internal Examiner</button>
+                    </div>
+                    <div id="enter-exList"></div>
+                    <p class="enter-note">Students and exam days: leave blank to use the exam values. By rule the external examiner sets the paper, or the internal one if there is no external examiner. TA/DA is worked out only for <b>External</b> examiners, for exam days plus inspection days.</p>
+                </div>
+                <div class="enter-toolbar-end">
+                    <button type="button" class="enter-btn-pri" data-enter-next="enter-staff">Next: 3. Lab staff &rarr;</button>
+                </div>
+            </div>
+
+            <!-- 3. LAB STAFF -->
+            <div class="enter-view" id="enter-staff">
+                <div class="enter-card">
+                    <h2>Laboratory Supervisor</h2>
+                    <div class="enter-vform">
+                        <label>Name<input data-ek="sup.name"></label>
+                        <label>Days worked<input type="number" min="0" data-ek="sup.days"></label>
+                        <label>Dates worked<input data-ek="sup.dates" placeholder="13 and 27 March, 2026"></label>
+                        <label>Bank name<input data-ek="sup.bank"></label>
+                        <label>Branch<input data-ek="sup.branch"></label>
+                        <label>IFSC<input data-ek="sup.ifsc" placeholder="SBIN0001234"></label>
+                        <label>Bank A/c No.<input data-ek="sup.acno"></label>
+                        <label class="enter-chk"><input type="checkbox" data-ek="sup.noStaffExaminer"> Certify: none of the examiners was a member of college staff</label>
+                    </div>
+                </div>
+                <div class="enter-card">
+                    <div class="enter-toolbar">
+                        <h2>Assistants and Other (for the total bill &amp; Sheet 7)</h2>
+                        <span class="enter-sp"></span>
+                        <button type="button" class="enter-btn-pri" id="enter-addSt">+ Add person</button>
+                    </div>
+                    <div id="enter-stList"></div>
+                    <p class="enter-note">Amount = (exam days + preparation days + cleaning days) &times; daily rate (Annexure 8). Automatically copies into Sheet 7 &amp; Sheet 8.</p>
+                </div>
+                <div class="enter-card">
+                    <h2>Laboratory certificate options</h2>
+                    <div class="enter-vform">
+                        <label class="enter-chk"><input type="checkbox" data-ek="cert.instruments"> (ii) All weights / instruments / apparatus are calibrated (applies)</label>
+                        <label class="enter-chk"><input type="checkbox" data-ek="cert.chemicals"> (iii) All chemicals / reagents / solutions are pure and prepared as per requirements (applies)</label>
+                    </div>
+                </div>
+                <div class="enter-toolbar-end">
+                    <button type="button" class="enter-btn-pri" data-enter-next="enter-att">Next: 4. Attendance &rarr;</button>
+                </div>
+            </div>
+
+            <!-- 4. ATTENDANCE -->
+            <div class="enter-view" id="enter-att">
+                <div class="enter-card">
+                    <div class="enter-toolbar">
+                        <h2>Attendance Table (Batch I, Batch II, ...)</h2>
+                        <span class="enter-sp"></span>
+                        <button type="button" class="enter-btn-pri" id="enter-addBatch">+ Add Batch Row</button>
+                    </div>
+                    <div id="enter-attInfo"></div>
+                    <div class="enter-att-table-wrap">
+                        <table class="enter-att-table" id="enter-att-table">
+                            <thead>
+                                <tr>
+                                    <th style="width:9%;">Batch No.</th>
+                                    <th style="width:13%;">Date</th>
+                                    <th style="width:17%;">Time</th>
+                                    <th style="width:12%;">Called</th>
+                                    <th style="width:19%;">Present (Count / Seat Nos.)</th>
+                                    <th style="width:13%;">Out of Turn</th>
+                                    <th style="width:12%;">Absent</th>
+                                    <th style="width:5%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="enter-attBatches"></tbody>
+                        </table>
+                    </div>
+                    <p class="enter-note">Type directly into the table for Batch I, Batch II, Batch III, etc. Each column automatically copies into Sheet 1 (Attendance Report) and updates Candidate totals.</p>
+                </div>
+                <div class="enter-toolbar-end">
+                    <button type="button" class="enter-btn-pri" id="enter-submit-att" style="background:#15803d;">Submit Attendance to Main Sheet &#10003;</button>
+                    <button type="button" class="enter-btn-pri" data-enter-next="enter-rates">View Rate chart &rarr;</button>
+                </div>
+            </div>
+
+            <!-- RATE CHART -->
+            <div class="enter-view" id="enter-rates">
+                <div class="enter-okb">These are the <b>Revised Rates 2026-27</b> (Annexures 2, 5, 8 and 11, and the Guidelines). This chart is <b>locked</b> and cannot be changed in this tool.</div>
+                <div class="enter-card">
+                    <h2>Annexure 5: Practical examination, per student per examiner (&#8377;)</h2>
+                    <div class="enter-vform" id="enter-gA5"></div>
+                    <p class="enter-note">Rates are for a batch of at least 20 students. For a batch below 20, the actual amount (rate &times; students) is paid.</p>
+                </div>
+                <div class="enter-card">
+                    <h2>Annexure 8: Lab staff (per day) and DA for external examiners (&#8377;)</h2>
+                    <div class="enter-vform" id="enter-gA8"></div>
+                </div>
+                <div class="enter-card">
+                    <h2>Paper setting (Annexure 2) and TA (Guidelines, Annexure 11) (&#8377;)</h2>
+                    <div class="enter-vform" id="enter-gOther"></div>
+                </div>
+                <div class="enter-card">
+                    <h2>Calculation rules (fixed)</h2>
+                    <ul class="enter-rules-list">
+                        <li>Examiner remuneration: UG = rate &times; students; PG = rate &times; exam days &times; students.</li>
+                        <li>No minimum amount. For a batch below 20 students, the actual amount is paid.</li>
+                        <li>2 credits = 1 examiner; 4 credits = 2 examiners (1 External + 1 Internal).</li>
+                        <li>Paper setting: PG all subjects (&#8377;200/set); UG only Geography and Psychology (&#8377;100/set). Sets: 2 credits = 1, 4 credits = 2, 6 credits = 3. Not applicable for OJT and FP.</li>
+                        <li>TA/DA only for External examiners, for exam days and inspection days. Not payable to Internal examiners.</li>
+                        <li>If local conveyance &#8377;90/day (daily travel) is claimed, D.A. is not payable. If D.A. is paid, T.A. is paid only once (coming on the first day, going on the last day).</li>
+                        <li>Revenue stamp needed for amounts above &#8377;5,000.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
 
         <div class="page" id="page1">
             <div class="sheet-corner-tag no-print"><span class="sheet-tag-pill">Sheet 1 of 8</span> Candidate Attendance &amp; Batch Report</div>

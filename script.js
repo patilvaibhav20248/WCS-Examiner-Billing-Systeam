@@ -4506,4 +4506,947 @@ document.addEventListener('DOMContentLoaded', () => {
         updateTadaTotals();
         if (typeof window.updateExecutiveStats === 'function') window.updateExecutiveStats();
     }, 100);
+
+    // =========================================================================
+    // FRONT ENTER PORTAL (1. Exam details, 2. Examiners, 3. Lab staff, 4. Attendance, Rate chart)
+    // + AUTOMATIC COPY / SYNC LOGIC TO ORIGINAL PAGES (#page1 - #page8)
+    // =========================================================================
+    (function initEnterPortal() {
+        const portal = document.getElementById('enter-portal');
+        if (!portal) return;
+
+        const DEF_RATES = {
+            a5: [
+                { id: "a1", label: "B.A. I – Compulsory Physical Education", rate: 2 },
+                { id: "a2", label: "B.A. I, II, III – All practical subjects", rate: 12 },
+                { id: "a3", label: "B.Sc., B.C.S. I, II – All practical (except Chemistry)", rate: 14 },
+                { id: "a4", label: "B.Sc., B.C.S. III – All practical (except Chemistry)", rate: 21 },
+                { id: "a5", label: "B.Sc. I – Chemistry", rate: 10 },
+                { id: "a6", label: "B.Sc. II – Chemistry", rate: 14 },
+                { id: "a7", label: "B.Sc. III – Chemistry", rate: 21 },
+                { id: "a8", label: "B.Sc., B.C.S. I, II – Professional courses", rate: 7 },
+                { id: "a9", label: "B.Sc., B.C.S. III – Professional courses", rate: 9 },
+                { id: "a10", label: "PG M.A., M.Sc. I, II – All subjects", rate: 13 },
+                { id: "a11", label: "Project Report UG (≤ 50 marks)", rate: 26 },
+                { id: "a12", label: "Project Report UG (> 50 marks)", rate: 49 },
+                { id: "a13", label: "Project Report PG (≤ 50 marks)", rate: 35 },
+                { id: "a14", label: "Project Report PG (> 50 marks)", rate: 70 },
+                { id: "a15", label: "Out of turn (per candidate)", rate: 210 }
+            ],
+            lab: { supervisor: 60, expert: 56, labasst: 28, field: 28, peon: 21 },
+            da: { asst: 120, assoc: 130 },
+            ta: { local: 90, petrol: 9, diesel: 7, bike: 2 },
+            qp: { ug: 100, pg: 200 },
+            daysUG: false,
+            qpUG: true,
+            minRem: 0,
+            stamp: 5000
+        };
+        const ROLES = {
+            expert: "Expert Practical Assistant",
+            labasst: "Lab Assistant",
+            field: "Field Collector / Machine / Storekeeper",
+            peon: "Peon / Lab Attendant"
+        };
+        const DESIG = { asst: "Assistant Professor", assoc: "Associate Professor", prof: "Professor" };
+        const CERTSTYLE = ["Appreciation (as in sample)", "Formal", "Brief"];
+        const TAMODE = {
+            none: "No TA",
+            local: "Local conveyance / auto (₹ per day)",
+            bus: "Bus / Train (actual fare)",
+            petrol: "Car – petrol (₹ per km)",
+            diesel: "Car – diesel (₹ per km)",
+            bike: "Bike (₹ per km)"
+        };
+        const ST_LABELS = { P: "Present", A: "Absent", OT: "Out of turn" };
+
+        const blankAtt = () => ({
+            batches: [{ b: "I", date: "", time: "", called: "", present: "", outTurn: "", absent: "" }],
+            seats: Array.from({ length: 180 }, () => ({ no: "", st: "P", b: "I" }))
+        });
+        const newExaminer = () => ({
+            branch: "", name: "", email: "", gender: "M", desig: "asst", bank: "", ifsc: "", acno: "",
+            mobile: "", wording: "0", type: "External", college: "", students: "", examDays: "",
+            inspDays: 1, setter: false, sets: "", taMode: "bus", km: 0, fare: 0, localAdd: false
+        });
+        const newStaff = () => ({
+            name: "", role: "expert", bank: "", branch: "", ifsc: "", acno: "",
+            examDates: "", prepDates: "", cleanDates: "", a: 0, b: 0, c: 0, rate: ""
+        });
+        const blankState = () => ({
+            exam: {
+                college: "Willingdon College, Sangli",
+                centre: "", vertical: "Major", ay: "2026-27", session: "", level: "UG", classId: "a3",
+                className: "", subject: "", course: "", credits: "2",
+                examDays: 1, examDates: "", inspDate: "", inspTime: "", start: "", end: "",
+                hours: 3, practicals: 1, journals: 0, billDate: "",
+                cand: 0, outTurn: 0, absent: 0,
+                hod: "", coe: "Dr. Ratnadeep G. Jadhav", principal: "Dr. Siddheshwar D. Jadhav",
+                payer: "Willingdon College, Sangli", payMode: "through bank account",
+                refPrefix: "WCS / 2026-27 /", refStart: 1, letterDate: "", certDate: "", reportTime: "", venue: ""
+            },
+            examiners: [],
+            sup: { name: "", days: 0, dates: "", noStaffExaminer: true, bank: "", branch: "", ifsc: "", acno: "" },
+            staff: [],
+            cert: { instruments: true, chemicals: false },
+            att: blankAtt(),
+            rates: JSON.parse(JSON.stringify(DEF_RATES))
+        });
+
+        const sampleState = () => {
+            const s = blankState();
+            Object.assign(s.exam, {
+                centre: "Department of Computer Science / IT",
+                session: "March 2026",
+                classId: "a3",
+                className: "B.SC.IT Part - I",
+                subject: "C Programming and HTML",
+                course: "IT-101 Practical",
+                credits: "4",
+                examDays: 2,
+                examDates: "12-13 March 2026",
+                reportTime: "7.30 am",
+                venue: "Computer Lab 1",
+                letterDate: "02/03/2026",
+                certDate: "13/03/2026",
+                inspDate: "11/03/2026",
+                inspTime: "11:00 am",
+                start: "8.00 am",
+                end: "1.30 pm",
+                hours: 4,
+                practicals: 2,
+                journals: 21,
+                billDate: "30/03/2026",
+                cand: 21
+            });
+            s.examiners = [
+                { ...newExaminer(), name: "Dr. Swati Vishnu Patil", gender: "F", bank: "Bank of Maharashtra", branch: "Sangli", ifsc: "MAHB0000123", acno: "60123456789", desig: "asst", type: "External", college: "Chintamanrao College of Commerce, Sangli", setter: true, taMode: "local" },
+                { ...newExaminer(), name: "Dr. Ratnadeep Govind Jadhav", gender: "M", bank: "State Bank of India", branch: "Willingdon", ifsc: "SBIN0001234", acno: "30123456789", desig: "assoc", type: "Internal", college: "Willingdon College, Sangli", taMode: "none", inspDays: 0 }
+            ];
+            s.sup = { name: "Shri. Subhash B. Teli", days: 2, dates: "12 and 13 March, 2026", noStaffExaminer: false, bank: "Bank of India", branch: "Sangli", ifsc: "BKID0001501", acno: "15011010001234" };
+            s.staff = [
+                { ...newStaff(), name: "Dr. R. G. Jadhav", role: "expert", examDates: "12/03/2026", prepDates: "2026-03-11", cleanDates: "2026-03-14", a: 2, b: 1, c: 1, bank: "State Bank of India", branch: "Sangli", ifsc: "SBIN0001234", acno: "11112222333" },
+                { ...newStaff(), name: "Shri. B. B. Yadav", role: "peon", examDates: "12/03/2026", prepDates: "2026-03-11", cleanDates: "2026-03-14", a: 2, b: 1, c: 1, bank: "Bank of Maharashtra", branch: "Sangli", ifsc: "MAHB0000123", acno: "22223333444" },
+                { ...newStaff(), name: "Shri. D. D. Kamble", role: "peon", examDates: "12/03/2026", prepDates: "2026-03-11", cleanDates: "2026-03-14", a: 2, b: 1, c: 1, bank: "Bank of Maharashtra", branch: "Sangli", ifsc: "MAHB0000123", acno: "33334444555" }
+            ];
+            s.att.batches = [{ b: "I", date: "12/03/2026", time: "08.00 am to 01.30 pm" }];
+            return s;
+        };
+
+        const ENTER_KEY = 'wcs_enter_bill_v1';
+        const mergeDeep = (base, o) => {
+            if (Array.isArray(base)) return Array.isArray(o) ? o : base;
+            if (typeof base !== "object" || base === null) return (o === undefined ? base : o);
+            const r = { ...base };
+            if (o && typeof o === "object") {
+                for (const k in o) r[k] = k in base ? mergeDeep(base[k], o[k]) : o[k];
+            }
+            return r;
+        };
+
+        let S;
+        try { S = JSON.parse(localStorage.getItem(ENTER_KEY)) || null; } catch (e) { S = null; }
+        S = mergeDeep(blankState(), S || {});
+        S.rates = JSON.parse(JSON.stringify(DEF_RATES));
+        if (!S.att || !Array.isArray(S.att.seats)) S.att = blankAtt();
+        while (S.att.seats.length < 180) S.att.seats.push({ no: "", st: "P", b: (S.att.batches[0] && S.att.batches[0].b) || "I" });
+
+        const saveEnter = () => {
+            try { localStorage.setItem(ENTER_KEY, JSON.stringify(S)); } catch (e) { }
+        };
+
+        const esc = v => String(v ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+        const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+        const rs = v => { const n = Math.round(num(v) * 100) / 100; return n.toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
+        const getK = path => path.split(".").reduce((o, k) => o?.[k], S);
+        const setK = (path, v) => { const ks = path.split("."); let o = S; ks.slice(0, -1).forEach(k => o = o[k]); o[ks[ks.length - 1]] = v; };
+
+        const attSeats = () => [];
+        const attUsed = () => false;
+        const candNums = () => {
+            if (attUsed()) {
+                const s = attSeats();
+                return {
+                    cand: s.filter(x => x.st !== "OT").length,
+                    ot: s.filter(x => x.st === "OT").length,
+                    abs: s.filter(x => x.st === "A").length
+                };
+            }
+            const batchHasCounts = (S.att.batches || []).some(b =>
+                String(b.called || "").trim() !== "" ||
+                String(b.present || "").trim() !== "" ||
+                String(b.outTurn || "").trim() !== "" ||
+                String(b.absent || "").trim() !== ""
+            );
+            if (batchHasCounts) {
+                const countToken = (val) => {
+                    const str = String(val || "").trim();
+                    if (!str || /^nil$/i.test(str) || str === "-") return 0;
+                    if (str.includes(",")) return str.split(",").map(x => x.trim()).filter(Boolean).length;
+                    const n = parseFloat(str);
+                    return isFinite(n) ? (str.length >= 5 && Number.isInteger(n) ? 1 : n) : 0;
+                };
+                let cand = 0, ot = 0, abs = 0;
+                (S.att.batches || []).forEach(b => {
+                    const c = countToken(b.called);
+                    const p = countToken(b.present);
+                    const o = countToken(b.outTurn);
+                    const a = countToken(b.absent);
+                    cand += c || (p + a - o > 0 ? p + a - o : 0);
+                    ot += o;
+                    abs += a;
+                });
+                return { cand: Math.max(0, cand), ot, abs };
+            }
+            return { cand: num(S.exam.cand), ot: num(S.exam.outTurn), abs: num(S.exam.absent) };
+        };
+        const candPresent = () => { const n = candNums(); return Math.max(0, n.cand + n.ot - n.abs); };
+        const baseRate = () => num((S.rates.a5.find(x => x.id === S.exam.classId) || {}).rate);
+        const classRate = () => baseRate();
+        const reqExaminers = () => num(S.exam.credits) >= 4 ? 2 : 1;
+        const qpEligible = () => {
+            const e = S.exam;
+            if (["OJT", "FP"].includes(e.vertical)) return false;
+            if (e.level === "PG") return true;
+            return /geograph|psycholog/i.test(e.subject || "");
+        };
+        const qpRule = () => {
+            const e = S.exam;
+            if (["OJT", "FP"].includes(e.vertical)) return "Paper setting is not applicable for OJT and Field Project courses.";
+            return "For UG, paper setting is allowed only for Geography and Psychology. It is allowed for all PG subjects.";
+        };
+
+        const calcEx = (ex) => {
+            const R = S.rates, e = S.exam, pg = e.level === "PG";
+            const rate = classRate();
+            const students = ex.students === "" || ex.students == null ? candPresent() : num(ex.students);
+            const exDays = ex.examDays === "" || ex.examDays == null ? num(e.examDays) : num(ex.examDays);
+            const useDays = pg || R.daysUG;
+            const dayF = useDays ? exDays : 1;
+            const rem = rate * dayF * students;
+            const qpAllowed = qpEligible();
+            const sets = ex.sets === "" || ex.sets == null ? Math.max(1, num(e.credits) / 2) : num(ex.sets);
+            const qpRate = pg ? num(R.qp.pg) : num(R.qp.ug);
+            const qp = ex.setter && qpAllowed ? sets * qpRate : 0;
+            const ext = ex.type === "External";
+            const taDays = ext ? exDays + num(ex.inspDays) : 0;
+            const daRate = ex.desig === "asst" ? num(R.da.asst) : num(R.da.assoc);
+            const loc = num(R.ta.local);
+            let trip = 0, modeDesc = "";
+            if (ext) {
+                switch (ex.taMode) {
+                    case "local": modeDesc = "Local conveyance"; break;
+                    case "bus": trip = num(ex.fare); modeDesc = `Bus/Train ₹${rs(ex.fare)}`; break;
+                    case "petrol": case "diesel": case "bike": {
+                        const r = num(R.ta[ex.taMode]);
+                        trip = num(ex.km) * 2 * r;
+                        modeDesc = `${TAMODE[ex.taMode].split(" (")[0]}: ${num(ex.km)} km×2×₹${r}`;
+                        break;
+                    }
+                }
+            }
+            const daily = ext && ex.taMode !== "none" && (ex.taMode === "local" || !!ex.localAdd);
+            let ta = 0, da = 0, localAmt = 0;
+            if (ext && ex.taMode !== "none") {
+                if (daily) {
+                    ta = trip * taDays;
+                    localAmt = loc * taDays;
+                    da = 0;
+                } else {
+                    ta = trip;
+                    da = taDays * daRate;
+                }
+            } else if (ext) {
+                da = taDays * daRate;
+            }
+            return { rate, students, exDays, dayF, useDays, rem, qp, sets, qpRate, qpAllowed, ext, taDays, daRate, da, ta, localAmt, modeDesc, daily, total: rem + qp + ta + da + localAmt };
+        };
+        const staffRate = (st) => num(S.rates.lab[st.role]);
+        const staffAmt = (st) => (num(st.a) + num(st.b) + num(st.c)) * staffRate(st);
+
+        // Helper to convert DD/MM/YYYY -> YYYY-MM-DD for <input type="date">
+        const toIsoDate = (val) => {
+            if (!val) return "";
+            const s = String(val).trim();
+            if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+            const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            return "";
+        };
+
+        // =====================================================================
+        // AUTO-COPY SYNC ENGINE: Copies Enter Portal Data -> Original Pages 1-8
+        // =====================================================================
+        const syncEnterToPages = () => {
+            const e = S.exam;
+
+            // 1. Course / Part / Month / Year / Subject
+            const courseSel = document.getElementById('course-dropdown');
+            const partSel = document.getElementById('part-dropdown');
+            const monthSel = document.getElementById('month-dropdown');
+            const yearSel = document.getElementById('year-dropdown');
+            const subjInp = document.getElementById('subject-input');
+
+            if (e.className) {
+                const upper = e.className.toUpperCase();
+                if (courseSel) {
+                    const opt = [...courseSel.options].find(o => upper.includes(o.value.toUpperCase()));
+                    if (opt) courseSel.value = opt.value;
+                    document.querySelectorAll('.course-display').forEach(el => {
+                        el.textContent = opt ? opt.value : e.className;
+                    });
+                }
+                if (partSel) {
+                    const partMatch = e.className.match(/Part\s*[-–]?\s*(I{1,3}|IV|V|VI|1|2|3|4|5|6)\b/i);
+                    const romanMap = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI' };
+                    if (partMatch) {
+                        const r = romanMap[partMatch[1]] || partMatch[1].toUpperCase();
+                        const targetPart = `Part - ${r}`;
+                        if ([...partSel.options].some(o => o.value === targetPart)) {
+                            partSel.value = targetPart;
+                        }
+                        document.querySelectorAll('.part-display').forEach(el => el.textContent = targetPart);
+                    }
+                }
+            }
+
+            if (e.session) {
+                const mMatch = e.session.match(/\b(March|April|Oct|October|Dec|December|Nov|November)\b/i);
+                const yMatch = e.session.match(/\b(20\d{2})\b/);
+                if (mMatch && monthSel) {
+                    const mNorm = mMatch[1].slice(0, 3).toLowerCase() === 'oct' ? 'Oct' :
+                        mMatch[1].slice(0, 3).toLowerCase() === 'dec' ? 'Dec' :
+                            mMatch[1].charAt(0).toUpperCase() + mMatch[1].slice(1).toLowerCase();
+                    if ([...monthSel.options].some(o => o.value === mNorm)) monthSel.value = mNorm;
+                    document.querySelectorAll('.month-display').forEach(el => el.textContent = mMatch[1]);
+                }
+                if (yMatch && yearSel) {
+                    if ([...yearSel.options].some(o => o.value === yMatch[1])) yearSel.value = yMatch[1];
+                    document.querySelectorAll('.year-display').forEach(el => el.textContent = yMatch[1]);
+                }
+            }
+
+            const subjectText = [e.subject, e.course ? `(${e.course})` : ''].filter(Boolean).join(' ');
+            if (subjInp && subjectText) {
+                subjInp.value = subjectText;
+                if (typeof updateSubjectDisplays === 'function') updateSubjectDisplays(subjectText);
+            }
+
+            // Dates -> Page 2 Inspection Date & Pages 3-6 Bill/Cert Date
+            if (e.inspDate) {
+                const isoInsp = toIsoDate(e.inspDate);
+                if (isoInsp) {
+                    document.querySelectorAll('#page2 .inspection-date-input').forEach(el => { el.value = isoInsp; });
+                }
+            }
+            const docDateIso = toIsoDate(e.billDate || e.certDate);
+            if (docDateIso && typeof updateSinglePageDate === 'function') {
+                ['p3-date-input', 'p4-date-input', 'p5-date-input', 'p6-date-input'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) { el.value = docDateIso; updateSinglePageDate(el); }
+                });
+            }
+
+            // 2. Examiners -> Page 1, Page 5 (Ext), Page 6 (Int), Page 8 (Final Bill & TA/DA)
+            const extList = S.examiners.filter(x => x.type === 'External');
+            const intList = S.examiners.filter(x => x.type === 'Internal');
+            const ext1 = extList[0] || null;
+            const ext2 = extList[1] || null;
+            const int1 = intList[0] || null;
+
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+            const fmtBank = (x) => [x.bank, x.branch].filter(Boolean).join(', ');
+            const pracDateIso = toIsoDate(e.examDates || (S.att.batches[0] && S.att.batches[0].date));
+            const tadaPickers = document.querySelectorAll('#page8 .tada-date-picker');
+
+            if (ext1) {
+                setVal('p1-ext-name', ext1.name);
+                setVal('p1-ext-college', ext1.college);
+                document.querySelectorAll('.examiner-display').forEach(el => { el.textContent = ext1.name || ''; });
+                document.querySelectorAll('.college-display').forEach(el => { el.textContent = ext1.college || ''; });
+                setVal('p7-ext-name', ext1.name);
+                setVal('p7-ext-desig', DESIG[ext1.desig] || 'External Examiner');
+                setVal('p8-ext-bank', fmtBank(ext1));
+                setVal('p8-ext-acc', ext1.acno);
+                setVal('p8-ext-ifsc', ext1.ifsc);
+                setVal('p8-tada-ext-name', ext1.name);
+                setVal('p8-tada-upper-desig', DESIG[ext1.desig] || 'External Examiner');
+                setVal('p8-tada-bank', fmtBank(ext1));
+                setVal('p8-tada-acc', ext1.acno);
+                setVal('p8-tada-ifsc', ext1.ifsc);
+                setVal('p8-ext-name', ext1.name);
+                setVal('p8-ext-college', ext1.college);
+                setVal('p8-tada-desig-1', DESIG[ext1.desig] || 'External Examiner');
+                if (tadaPickers[0] && pracDateIso) tadaPickers[0].value = pracDateIso;
+                const c1 = calcEx(ext1);
+                setVal('p8-tada-details-1', c1.modeDesc);
+                setVal('p8-tada-upper-amt', Math.round(c1.ta + c1.da + c1.localAmt));
+                const r1ta = document.querySelector('.tada-val-input[data-row="1"][data-type="ta"]');
+                const r1da = document.querySelector('.tada-val-input[data-row="1"][data-type="da"]');
+                const r1loc = document.querySelector('.tada-val-input[data-row="1"][data-type="local"]');
+                if (r1ta) r1ta.value = Math.round(c1.ta);
+                if (r1da) r1da.value = Math.round(c1.da);
+                if (r1loc) r1loc.value = Math.round(c1.localAmt);
+            }
+            if (ext2) {
+                setVal('p8-ext-name-2', ext2.name);
+                setVal('p8-ext-college-2', ext2.college);
+                setVal('p8-tada-desig-2', DESIG[ext2.desig] || 'External Examiner');
+                if (tadaPickers[1] && pracDateIso) tadaPickers[1].value = pracDateIso;
+                const c2 = calcEx(ext2);
+                setVal('p8-tada-details-2', c2.modeDesc);
+                const r2ta = document.querySelector('.tada-val-input[data-row="2"][data-type="ta"]');
+                const r2da = document.querySelector('.tada-val-input[data-row="2"][data-type="da"]');
+                const r2loc = document.querySelector('.tada-val-input[data-row="2"][data-type="local"]');
+                if (r2ta) r2ta.value = Math.round(c2.ta);
+                if (r2da) r2da.value = Math.round(c2.da);
+                if (r2loc) r2loc.value = Math.round(c2.localAmt);
+            }
+            if (int1) {
+                setVal('p1-int-name', int1.name);
+                setVal('p1-int-college', int1.college);
+                document.querySelectorAll('.examiner2-display').forEach(el => { el.textContent = int1.name || ''; });
+                document.querySelectorAll('.college2-display').forEach(el => { el.textContent = int1.college || ''; });
+                setVal('p7-int-name', int1.name);
+                setVal('p7-int-desig', DESIG[int1.desig] || 'Internal Examiner');
+                setVal('p8-int-bank', fmtBank(int1));
+                setVal('p8-int-acc', int1.acno);
+                setVal('p8-int-ifsc', int1.ifsc);
+            }
+
+            // Class labels on Page 8
+            const clsLabel = e.className || (e.level === 'PG' ? 'M.Sc.' : 'B.Sc.');
+            ['p8-exp-class', 'p8-ext-class', 'p8-int-class', 'p8-lab1-class', 'p8-lab2-class', 'p8-tada-upper-class', 'p8-tada-class-1', 'p8-tada-class-2'].forEach(id => {
+                setVal(id, clsLabel);
+            });
+
+            // Paper setting total -> Page 8 Final Summary List
+            const totalQp = S.examiners.reduce((sum, x) => sum + calcEx(x).qp, 0);
+            const qpInp = document.querySelector('#page8 .sum-manual-input');
+            if (qpInp) qpInp.value = Math.round(totalQp);
+
+            // 3. Attendance -> Page 1 Batch Rows
+            const p1Table = document.getElementById('p1-attendance-table');
+            if (p1Table) {
+                const seats = attSeats();
+                const batches = S.att.batches && S.att.batches.length ? S.att.batches : [{ b: "I", date: e.examDates || "", time: "" }];
+                const addBatchBtn = document.getElementById('add-batch-row-btn');
+                while (p1Table.querySelectorAll('tr.batch-row').length < batches.length && addBatchBtn) {
+                    addBatchBtn.click();
+                }
+                const batchRows = p1Table.querySelectorAll('tr.batch-row');
+                batches.forEach((bt, idx) => {
+                    const row = batchRows[idx];
+                    if (!row) return;
+                    const dd = row.querySelector('.batch-dropdown');
+                    const bVal = `Batch ${bt.b || 'I'}`;
+                    if (dd && [...dd.options].some(o => o.value === bVal)) dd.value = bVal;
+                    const dInp = row.querySelector('.batch-date-input');
+                    if (dInp) dInp.value = [bt.date, bt.time].filter(Boolean).join(' ');
+
+                    const c2 = row.querySelector('.col-2-input');
+                    const c3 = row.querySelector('.col-3-input');
+                    const c4 = row.querySelector('.col-4-input');
+                    const c5 = row.querySelector('.col-5-input');
+
+                    const hasBtVals = String(bt.called || '').trim() !== '' ||
+                        String(bt.present || '').trim() !== '' ||
+                        String(bt.outTurn || '').trim() !== '' ||
+                        String(bt.absent || '').trim() !== '';
+                    if (hasBtVals) {
+                        if (c2) c2.value = bt.called ?? '';
+                        if (c3) c3.value = bt.present ?? '';
+                        if (c4) c4.value = bt.outTurn ?? '';
+                        if (c5) {
+                            c5.value = bt.absent ?? '';
+                            if (String(bt.absent || '').trim() !== '') c5.dataset.userEdited = 'true';
+                            else delete c5.dataset.userEdited;
+                        }
+                    } else if (idx === 0) {
+                        if (c2) c2.value = num(e.cand) || '';
+                        if (c3) c3.value = candPresent() || '';
+                        if (c4) c4.value = num(e.outTurn) || '';
+                        if (c5) {
+                            c5.value = num(e.absent) || '';
+                            if (num(e.absent) > 0) c5.dataset.userEdited = 'true';
+                        }
+                    } else {
+                        if (c2) c2.value = '';
+                        if (c3) c3.value = '';
+                        if (c4) c4.value = '';
+                        if (c5) { c5.value = ''; delete c5.dataset.userEdited; }
+                    }
+                });
+            }
+
+            // 4. Remuneration -> Page 5 (Ext) & Page 6 (Int)
+            const activeRate = classRate();
+            const reqEx = reqExaminers();
+            const rowSuffix = e.level === 'PG' || /project|ogt/i.test(e.className || '') ? 'ogt' :
+                (/Part\s*[-–]?\s*III/i.test(e.className || '') ? '3' :
+                    (/Part\s*[-–]?\s*II/i.test(e.className || '') ? '2' : '1'));
+
+            const syncRemunPage = (prefix, exObj) => {
+                ['1', '2', '3', 'ogt'].forEach(sfx => {
+                    const sc = document.getElementById(`${prefix}-student-count-${sfx}`);
+                    if (sc) sc.value = '';
+                });
+                if (!exObj) return;
+                const c = calcEx(exObj);
+                const effPerStudent = c.useDays ? (c.rate * c.exDays) : c.rate;
+                const rInp = document.getElementById(`${prefix}-rate-${rowSuffix}`);
+                const exInp = document.getElementById(`${prefix}-examiners-${rowSuffix}`);
+                const psInp = document.getElementById(`${prefix}-per-student-${rowSuffix}`);
+                const scInp = document.getElementById(`${prefix}-student-count-${rowSuffix}`);
+                if (rInp) rInp.value = activeRate;
+                if (exInp) exInp.value = reqEx;
+                if (psInp) psInp.value = effPerStudent;
+                if (scInp) scInp.value = c.students || '';
+            };
+            syncRemunPage('p5', ext1);
+            syncRemunPage('p6', int1);
+
+            // 5. Lab Staff (+ Lab Supervisor if entered) -> Page 7 & Page 8
+            const p7Table = document.getElementById('p7-staff-table');
+            const combinedStaff = [...S.staff];
+            if (S.sup && (S.sup.name || S.sup.bank || S.sup.acno || S.sup.ifsc)) {
+                const alreadyIn = combinedStaff.some(x => x.name && S.sup.name && x.name.trim().toLowerCase() === S.sup.name.trim().toLowerCase());
+                if (!alreadyIn) {
+                    combinedStaff.push({
+                        name: S.sup.name,
+                        role: 'supervisor',
+                        examDates: S.sup.dates || '',
+                        prepDates: '',
+                        cleanDates: '',
+                        a: S.sup.days || 0,
+                        b: 0,
+                        c: 0,
+                        bank: S.sup.bank || '',
+                        branch: S.sup.branch || '',
+                        ifsc: S.sup.ifsc || '',
+                        acno: S.sup.acno || ''
+                    });
+                }
+            }
+
+            if (p7Table && combinedStaff.length > 0) {
+                while (p7Table.querySelectorAll('tr.staff-row').length < combinedStaff.length && typeof addStaffRow === 'function') {
+                    addStaffRow();
+                }
+                const staffRows = p7Table.querySelectorAll('tr.staff-row');
+                combinedStaff.forEach((st, i) => {
+                    const row = staffRows[i];
+                    if (!row) return;
+                    const nameEl = row.querySelector('.staff-name-input');
+                    const desigEl = row.querySelector(`#p6-desig-${i + 1}`) || row.querySelector('td:nth-child(3) input');
+                    const exDateEl = row.querySelector('.staff-exam-date');
+                    const prepDateEl = row.querySelector('.staff-prep-date');
+                    const cleanDateEl = row.querySelector('.staff-clean-date');
+                    const dayInps = row.querySelectorAll('.day-input');
+                    const rateEl = row.querySelector('.rate-input');
+
+                    if (nameEl) nameEl.value = st.name || '';
+                    if (desigEl) desigEl.value = st.role === 'supervisor' ? 'Laboratory Supervisor' : (ROLES[st.role] || st.role || '');
+                    if (exDateEl) exDateEl.value = st.examDates || '';
+                    if (prepDateEl) prepDateEl.value = toIsoDate(st.prepDates);
+                    if (cleanDateEl) cleanDateEl.value = toIsoDate(st.cleanDates);
+                    if (dayInps[0]) dayInps[0].value = st.a || '';
+                    if (dayInps[1]) dayInps[1].value = st.b || '';
+                    if (dayInps[2]) dayInps[2].value = st.c || '';
+                    if (rateEl) rateEl.value = `${staffRate(st)}/-`;
+                });
+            }
+
+            // Trigger all original page calculations & summaries first
+            if (typeof updateTableTotals === 'function') updateTableTotals();
+            if (typeof updateStaffTotals === 'function') updateStaffTotals();
+            if (typeof updateTadaTotals === 'function') updateTadaTotals();
+            if (typeof updatePage7Totals === 'function') updatePage7Totals();
+
+            // Copy staff bank details AFTER updateStaffTotals/syncPage7To8 so they are preserved on Page 8
+            combinedStaff.forEach((st, i) => {
+                const bankStr = fmtBank(st);
+                if (i === 0) {
+                    setVal('p8-exp-bank', bankStr);
+                    setVal('p8-exp-acc', st.acno);
+                    setVal('p8-exp-ifsc', st.ifsc);
+                } else if (i === 1) {
+                    setVal('p8-lab1-bank', bankStr);
+                    setVal('p8-lab1-acc', st.acno);
+                    setVal('p8-lab1-ifsc', st.ifsc);
+                } else if (i === 2) {
+                    setVal('p8-lab2-bank', bankStr);
+                    setVal('p8-lab2-acc', st.acno);
+                    setVal('p8-lab2-ifsc', st.ifsc);
+                }
+            });
+
+            if (typeof window.updateExecutiveStats === 'function') window.updateExecutiveStats();
+
+            const badge = document.getElementById('enter-sync-badge');
+            if (badge) {
+                badge.textContent = 'Synced to Sheets 1–8 ✓';
+            }
+        };
+
+        // Render helpers for Enter Portal
+        const fillClassSelect = () => {
+            const sel = document.getElementById('enter-selClass');
+            if (!sel) return;
+            sel.innerHTML = S.rates.a5.map(x => `<option value="${x.id}">${esc(x.label)} – ₹${x.rate}</option>`).join("");
+            sel.value = S.exam.classId || 'a3';
+        };
+
+        const updCand = () => {
+            const p = document.getElementById('enter-candPresent');
+            const t = document.getElementById('enter-candTotal');
+            const w = document.getElementById('enter-candWarn');
+            if (!p || !t) return;
+            const pres = candPresent();
+            p.value = pres;
+            t.value = pres;
+            const nn = candNums();
+            const bad = nn.abs > nn.cand + nn.ot;
+            if (w) w.innerHTML = bad ? `<div class="enter-warn" style="margin-top:8px">Absent candidates are more than programme + out of turn. Please check the numbers.</div>` : '';
+        };
+
+        const bindCandLock = () => {
+            const u = attUsed();
+            const n = candNums();
+            [['exam.cand', 'cand'], ['exam.outTurn', 'ot'], ['exam.absent', 'abs']].forEach(([k, f]) => {
+                const el = portal.querySelector(`[data-ek="${k}"]`);
+                if (!el) return;
+                el.disabled = u;
+                el.value = u ? n[f] : (getK(k) ?? '');
+            });
+            const nt = document.getElementById('enter-candAttNote');
+            if (nt) nt.innerHTML = u ? `<div class="enter-okb" style="margin-top:8px">These numbers are taken from the <b>4. Attendance</b> tab (${attSeats().length} seat numbers entered).</div>` : '';
+        };
+
+        const exWarn = () => {
+            const el = document.getElementById('enter-exWarn');
+            if (!el) return;
+            const n = S.examiners.length, req = reqExaminers();
+            const ext = S.examiners.filter(x => x.type === 'External').length;
+            const setters = S.examiners.filter(x => x.setter).length;
+            const msgs = [];
+            if (n && n !== req) msgs.push(`A ${S.exam.credits}-credit practical needs <b>${req}</b> examiner${req > 1 ? 's' : ''} (${req === 2 ? '1 External + 1 Internal' : '1 examiner'}). ${n} entered.`);
+            if (req === 2 && n === 2 && ext !== 1) msgs.push('For a 4-credit paper, enter 1 External and 1 Internal examiner.');
+            if (setters > 1) msgs.push('More than one examiner is marked as paper setter.');
+            if (setters === 1) {
+                const s = S.examiners.find(x => x.setter);
+                if (s && s.type === 'Internal' && ext > 0) msgs.push('An external examiner is appointed, so by rule the external examiner sets the paper.');
+            }
+            if (setters && !qpEligible()) msgs.push('Paper setter is marked, but paper setting cannot be paid here. ' + qpRule());
+            el.innerHTML = msgs.length ? `<div class="enter-warn">${msgs.join('<br>')}</div>` : (n ? `<div class="enter-okb">Examiner allocation matches the ${S.exam.credits}-credit rule.</div>` : '');
+        };
+
+        const updExAmt = (i) => {
+            const el = document.getElementById(`enter-exAmt${i}`);
+            if (el && S.examiners[i]) el.textContent = `Total ₹ ${rs(calcEx(S.examiners[i]).total)}`;
+        };
+
+        const renderEx = () => {
+            const box = document.getElementById('enter-exList');
+            if (!box) return;
+            if (!S.examiners.length) {
+                box.innerHTML = `<p style="color:#64748b;font-size:13px;">No examiners yet. Click “+ Add External Examiner” or “+ Add Internal Examiner”.</p>`;
+                exWarn();
+                return;
+            }
+            box.innerHTML = S.examiners.map((x, i) => {
+                const ext = x.type === 'External', d = f => `data-ex="${i}:${f}"`;
+                const kmOn = ext && ['petrol', 'diesel', 'bike'].includes(x.taMode);
+                const busOn = ext && x.taMode === 'bus';
+                return `<div class="enter-person">
+                    <div class="enter-ph"><b>Examiner ${i + 1}</b><span class="enter-pill">${x.type}</span><span class="enter-amt" id="enter-exAmt${i}"></span><button type="button" class="enter-btn-del" data-delex="${i}">Remove</button></div>
+                    <div class="enter-vform">
+                        <label>Name<input ${d('name')} value="${esc(x.name)}" placeholder="Dr. Full Name"></label>
+                        <label>Gender<select ${d('gender')}><option value="M" ${x.gender !== 'F' ? 'selected' : ''}>Male</option><option value="F" ${x.gender === 'F' ? 'selected' : ''}>Female</option></select></label>
+                        <label>Designation<select ${d('desig')}>${Object.entries(DESIG).map(([k, v]) => `<option value="${k}" ${x.desig === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                        <label>Type<select ${d('type')}><option ${ext ? 'selected' : ''}>External</option><option ${!ext ? 'selected' : ''}>Internal</option></select></label>
+                        <label>College / address<input ${d('college')} value="${esc(x.college)}"></label>
+                        <label>Students assessed<input type="number" min="0" ${d('students')} value="${esc(x.students)}" placeholder="${candPresent()} (from exam)"></label>
+                        <label>Exam days attended<input type="number" min="0" ${d('examDays')} value="${esc(x.examDays)}" placeholder="${esc(S.exam.examDays)} (from exam)"></label>
+                        <label class="enter-chk"><input type="checkbox" ${d('setter')} ${x.setter && qpEligible() ? 'checked' : ''} ${qpEligible() ? '' : 'disabled'}> Paper setter${qpEligible() ? '' : ` <span class="enter-note" style="margin:0">(not allowed: ${qpRule()})</span>`}</label>
+                        <label>No. of question paper sets<input type="number" min="0" ${d('sets')} value="${esc(x.sets)}" placeholder="${Math.max(1, num(S.exam.credits) / 2)} (by credits)"></label>
+                        <label>Mobile No.<input ${d('mobile')} value="${esc(x.mobile)}"></label>
+                        <label>Email<input type="email" ${d('email')} value="${esc(x.email)}" placeholder="name@example.com"></label>
+                        <label>Bank name<input ${d('bank')} value="${esc(x.bank)}"></label>
+                        <label>Bank A/c No.<input ${d('acno')} value="${esc(x.acno)}"></label>
+                        <label>Branch<input ${d('branch')} value="${esc(x.branch || '')}"></label>
+                        <label>IFSC<input ${d('ifsc')} value="${esc(x.ifsc)}" placeholder="SBIN0001234"></label>
+                        ${ext ? `
+                        <label>Certificate wording<select ${d('wording')}>${CERTSTYLE.map((v, k) => `<option value="${k}" ${String(x.wording) === String(k) ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                        <label>Inspection days<input type="number" min="0" ${d('inspDays')} value="${esc(x.inspDays)}"></label>
+                        <label>TA mode<select ${d('taMode')}>${Object.entries(TAMODE).map(([k, v]) => `<option value="${k}" ${x.taMode === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                        ${kmOn ? `<label>Distance one way (km)<input type="number" min="0" ${d('km')} value="${esc(x.km)}"></label>` : ''}
+                        ${busOn ? `<label>Bus/Train fare, to &amp; fro (₹)<input type="number" min="0" ${d('fare')} value="${esc(x.fare)}"></label>` : ''}
+                        ${busOn || kmOn ? `<label class="enter-chk"><input type="checkbox" ${d('localAdd')} ${x.localAdd ? 'checked' : ''}> Add local conveyance ₹${S.rates.ta.local} per day (daily travel)</label>` : ''}
+                        ` : ''}
+                    </div>
+                </div>`;
+            }).join('');
+            S.examiners.forEach((_, i) => updExAmt(i));
+            exWarn();
+        };
+
+        const updStAmt = (i) => {
+            const el = document.getElementById(`enter-stAmt${i}`);
+            if (el && S.staff[i]) el.textContent = `Amount ₹ ${rs(staffAmt(S.staff[i]))}`;
+        };
+
+        const renderSt = () => {
+            const box = document.getElementById('enter-stList');
+            if (!box) return;
+            if (!S.staff.length) {
+                box.innerHTML = `<p style="color:#64748b;font-size:13px;">No staff yet. Click “+ Add person”.</p>`;
+                return;
+            }
+            box.innerHTML = S.staff.map((x, i) => {
+                const d = f => `data-st="${i}:${f}"`;
+                return `<div class="enter-person">
+                    <div class="enter-ph"><b>Person ${i + 1}</b><span class="enter-amt" id="enter-stAmt${i}"></span><button type="button" class="enter-btn-del" data-delst="${i}">Remove</button></div>
+                    <div class="enter-vform">
+                        <label>Name<input ${d('name')} value="${esc(x.name)}"></label>
+                        <label>Designation<select ${d('role')}>${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${x.role === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+                        <label>Dates of examination worked<input ${d('examDates')} value="${esc(x.examDates)}" placeholder="DD/MM/YYYY"></label>
+                        <label>Dates of preparation<input ${d('prepDates')} value="${esc(x.prepDates)}" placeholder="YYYY-MM-DD"></label>
+                        <label>Dates of cleaning<input ${d('cleanDates')} value="${esc(x.cleanDates)}" placeholder="YYYY-MM-DD"></label>
+                        <label>Exam days (a)<input type="number" min="0" ${d('a')} value="${esc(x.a)}"></label>
+                        <label>Preparation days (b)<input type="number" min="0" ${d('b')} value="${esc(x.b)}"></label>
+                        <label>Cleaning days (c)<input type="number" min="0" ${d('c')} value="${esc(x.c)}"></label>
+                        <label>Rate per day (₹, Annexure 8)<input value="${S.rates.lab[x.role]}" disabled></label>
+                        <label>Bank name<input ${d('bank')} value="${esc(x.bank || '')}"></label>
+                        <label>Branch<input ${d('branch')} value="${esc(x.branch || '')}"></label>
+                        <label>IFSC<input ${d('ifsc')} value="${esc(x.ifsc || '')}" placeholder="SBIN0001234"></label>
+                        <label>Bank A/c No.<input ${d('acno')} value="${esc(x.acno || '')}"></label>
+                    </div>
+                </div>`;
+            }).join('');
+            S.staff.forEach((_, i) => updStAmt(i));
+        };
+
+        const updAttInfo = () => {
+            const el = document.getElementById('enter-attInfo');
+            if (!el) return;
+            const n = candNums();
+            const pres = candPresent();
+            el.innerHTML = `<div class="enter-okb">Batches: <b>${(S.att.batches || []).length}</b> · Called: <b>${n.cand}</b> · Present: <b>${pres}</b> · Out of turn: <b>${n.ot}</b> · Absent: <b>${n.abs}</b></div>`;
+        };
+
+        const renderAtt = () => {
+            const batBox = document.getElementById('enter-attBatches');
+            if (!batBox) return;
+            batBox.innerHTML = (S.att.batches || []).map((b, i) => `<tr>
+                <td><input data-bt="${i}:b" value="${esc(b.b)}" placeholder="I"></td>
+                <td><input data-bt="${i}:date" value="${esc(b.date)}" placeholder="DD/MM/YYYY"></td>
+                <td><input data-bt="${i}:time" value="${esc(b.time)}" placeholder="08.00 am - 01.30 pm"></td>
+                <td><input data-bt="${i}:called" value="${esc(b.called ?? '')}" placeholder="0"></td>
+                <td><input data-bt="${i}:present" value="${esc(b.present ?? '')}" placeholder="0 or seat nos."></td>
+                <td><input data-bt="${i}:outTurn" value="${esc(b.outTurn ?? '')}" placeholder="Nil / seat nos."></td>
+                <td><input data-bt="${i}:absent" value="${esc(b.absent ?? '')}" placeholder="- / seat nos."></td>
+                <td style="text-align:center;">${S.att.batches.length > 1 ? `<button type="button" class="enter-btn-del" data-delb="${i}" title="Remove batch row">&times;</button>` : ''}</td>
+            </tr>`).join('');
+            updAttInfo();
+        };
+
+        const renderRates = () => {
+            const gA5 = document.getElementById('enter-gA5');
+            const gA8 = document.getElementById('enter-gA8');
+            const gOther = document.getElementById('enter-gOther');
+            if (gA5) gA5.innerHTML = S.rates.a5.map((x, i) => `<label>${i + 1}. ${esc(x.label)}<input type="number" value="${x.rate}" disabled></label>`).join('');
+            const f = (k, l) => `<label>${l}<input type="number" value="${getK('rates.' + k)}" disabled></label>`;
+            if (gA8) gA8.innerHTML = f('lab.supervisor', 'Laboratory Supervisor') + f('lab.expert', 'Expert Practical Assistant') + f('lab.labasst', 'Lab Assistant') + f('lab.field', 'Field Collector / Machine / Storekeeper') + f('lab.peon', 'Peon / Lab Attendant') + f('da.asst', 'DA – Asst. Professor (per day)') + f('da.assoc', 'DA – Assoc. Prof. & Professor (per day)');
+            if (gOther) gOther.innerHTML = f('qp.ug', 'Practical paper setting UG (per set)') + f('qp.pg', 'Practical paper setting PG (per set)') + f('ta.local', 'Local conveyance / auto (per day)') + f('ta.petrol', 'Car – petrol (per km)') + f('ta.diesel', 'Car – diesel (per km)') + f('ta.bike', 'Bike (per km)');
+        };
+
+        const bindFields = () => {
+            portal.querySelectorAll('[data-ek]').forEach(el => {
+                const v = getK(el.dataset.ek);
+                if (el.type === 'checkbox') el.checked = !!v;
+                else el.value = v ?? '';
+            });
+            updCand();
+            bindCandLock();
+        };
+
+        const switchEnterView = (viewId) => {
+            portal.querySelectorAll('.enter-tab').forEach(b => b.classList.toggle('on', b.dataset.enterView === viewId));
+            portal.querySelectorAll('.enter-view').forEach(v => v.classList.toggle('on', v.id === viewId));
+        };
+
+        portal.addEventListener('click', (e) => {
+            const tab = e.target.closest('.enter-tab');
+            if (tab) { switchEnterView(tab.dataset.enterView); return; }
+            const nxt = e.target.closest('[data-enter-next]');
+            if (nxt) { switchEnterView(nxt.dataset.enterNext); return; }
+
+            const delEx = e.target.closest('[data-delex]');
+            if (delEx) { S.examiners.splice(+delEx.dataset.delex, 1); renderEx(); saveEnter(); syncEnterToPages(); return; }
+            const delSt = e.target.closest('[data-delst]');
+            if (delSt) { S.staff.splice(+delSt.dataset.delst, 1); renderSt(); saveEnter(); syncEnterToPages(); return; }
+            const delB = e.target.closest('[data-delb]');
+            if (delB) { S.att.batches.splice(+delB.dataset.delb, 1); renderAtt(); saveEnter(); syncEnterToPages(); return; }
+        });
+
+        document.getElementById('enter-addExt')?.addEventListener('click', () => {
+            S.examiners.push(newExaminer());
+            renderEx(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-addInt')?.addEventListener('click', () => {
+            S.examiners.push({ ...newExaminer(), type: 'Internal', college: S.exam.college, inspDays: 0, taMode: 'none', localAdd: false });
+            renderEx(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-addSt')?.addEventListener('click', () => {
+            const last = S.staff[S.staff.length - 1], n = newStaff();
+            if (last) ['examDates', 'prepDates', 'cleanDates', 'a', 'b', 'c'].forEach(k => n[k] = last[k]);
+            else { n.examDates = S.exam.examDates || ''; n.a = num(S.exam.examDays) || 0; }
+            S.staff.push(n);
+            renderSt(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-addBatch')?.addEventListener('click', () => {
+            const rom = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+            const nextB = rom[S.att.batches.length] || String(S.att.batches.length + 1);
+            S.att.batches.push({ b: nextB, date: '', time: '', called: '', present: '', outTurn: '', absent: '' });
+            renderAtt(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-rng-apply')?.addEventListener('click', () => {
+            const fromIdx = Math.max(1, parseInt(document.getElementById('enter-rng-from')?.value, 10) || 1) - 1;
+            const toIdx = Math.min(180, parseInt(document.getElementById('enter-rng-to')?.value, 10) || 1) - 1;
+            const targetB = document.getElementById('enter-rng-batch')?.value || 'I';
+            for (let i = Math.min(fromIdx, toIdx); i <= Math.max(fromIdx, toIdx); i++) {
+                if (S.att.seats[i]) S.att.seats[i].b = targetB;
+            }
+            renderAtt(); updCand(); bindCandLock(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-clrSeats')?.addEventListener('click', () => {
+            S.att.seats = blankAtt().seats;
+            renderAtt(); updCand(); bindCandLock(); saveEnter(); syncEnterToPages();
+        });
+        document.getElementById('enter-submit-att')?.addEventListener('click', () => {
+            updCand();
+            updAttInfo();
+            saveEnter();
+            syncEnterToPages();
+            if (typeof debouncedSave === 'function') debouncedSave();
+            const info = document.getElementById('enter-attInfo');
+            if (info) {
+                const n = candNums();
+                info.innerHTML = `<div class="enter-okb"><b>Submitted to Main Sheet (Sheet 1)!</b> Batches: <b>${(S.att.batches || []).length}</b> · Called: <b>${n.cand}</b> · Present: <b>${candPresent()}</b> · Out of turn: <b>${n.ot}</b> · Absent: <b>${n.abs}</b></div>`;
+            }
+        });
+        document.getElementById('enter-load-sample')?.addEventListener('click', () => {
+            S = sampleState();
+            fillClassSelect(); bindFields(); renderEx(); renderSt(); renderAtt();
+            saveEnter(); syncEnterToPages();
+            if (typeof debouncedSave === 'function') debouncedSave();
+        });
+
+        const handleEnterInput = (ev) => {
+            const el = ev.target;
+            if (!portal.contains(el)) return;
+            const val = el.type === 'checkbox' ? el.checked : el.value;
+            if (el.dataset.ek) {
+                setK(el.dataset.ek, val);
+                updCand();
+                if (['exam.level', 'exam.credits', 'exam.cand', 'exam.outTurn', 'exam.absent', 'exam.examDays', 'exam.subject', 'exam.vertical'].includes(el.dataset.ek)) {
+                    renderEx();
+                }
+                saveEnter();
+                syncEnterToPages();
+            } else if (el.dataset.ex) {
+                const [i, f] = el.dataset.ex.split(':');
+                S.examiners[i][f] = val;
+                if (f === 'type') {
+                    const x = S.examiners[i];
+                    if (val === 'Internal') { x.taMode = 'none'; x.inspDays = 0; x.localAdd = false; }
+                    else if (x.taMode === 'none') { x.taMode = 'bus'; x.inspDays = 1; }
+                }
+                if (f === 'type' || f === 'taMode') renderEx();
+                else updExAmt(i);
+                exWarn();
+                saveEnter();
+                syncEnterToPages();
+            } else if (el.dataset.st) {
+                const [i, f] = el.dataset.st.split(':');
+                S.staff[i][f] = val;
+                if (['examDates', 'prepDates', 'cleanDates', 'a', 'b', 'c'].includes(f) && +i === 0) {
+                    S.staff.forEach((y, j) => {
+                        if (j > 0) {
+                            y[f] = val;
+                            const inp = portal.querySelector(`[data-st="${j}:${f}"]`);
+                            if (inp) inp.value = val;
+                            updStAmt(j);
+                        }
+                    });
+                }
+                if (f === 'role') renderSt();
+                else updStAmt(i);
+                saveEnter();
+                syncEnterToPages();
+            } else if (el.dataset.at) {
+                const [i, f] = el.dataset.at.split(':');
+                if (f === 'no') el.value = el.value.replace(/\D/g, '').slice(0, 6);
+                S.att.seats[i][f] = el.value;
+                if (f === 'st' || f === 'no') {
+                    const seatDiv = el.closest('.enter-seat');
+                    if (seatDiv) seatDiv.className = 'enter-seat ' + (S.att.seats[i].no ? ('st' + S.att.seats[i].st) : '');
+                }
+                if (!S.att.seats[i].b) S.att.seats[i].b = (S.att.batches[0] || {}).b || 'I';
+                updAttInfo();
+                updCand();
+                bindCandLock();
+                saveEnter();
+                syncEnterToPages();
+            } else if (el.dataset.bt) {
+                const [i, f] = el.dataset.bt.split(':');
+                const old = S.att.batches[i][f];
+                S.att.batches[i][f] = val;
+                if (f === 'b') {
+                    S.att.seats.forEach(x => { if (x.b === old) x.b = val; });
+                }
+                updCand();
+                updAttInfo();
+                saveEnter();
+                syncEnterToPages();
+            }
+        };
+
+        portal.addEventListener('input', handleEnterInput);
+        portal.addEventListener('change', (ev) => {
+            handleEnterInput(ev);
+            if (ev.target.dataset && ev.target.dataset.bt && ev.target.dataset.bt.endsWith(':b')) renderAtt();
+        });
+
+        // Initial render
+        fillClassSelect();
+        bindFields();
+        renderEx();
+        renderSt();
+        renderAtt();
+        renderRates();
+
+        // Only auto-sync on load if user has previously entered data in Enter portal
+        if (localStorage.getItem(ENTER_KEY)) {
+            setTimeout(syncEnterToPages, 150);
+        }
+
+        // Hook clearAllBillData to also reset Enter portal
+        const origClear = window.clearAllBillData;
+        if (typeof origClear === 'function') {
+            window.clearAllBillData = () => {
+                origClear();
+                if (!localStorage.getItem('exam_bill_data')) {
+                    localStorage.removeItem(ENTER_KEY);
+                    S = blankState();
+                    fillClassSelect();
+                    bindFields();
+                    renderEx();
+                    renderSt();
+                    renderAtt();
+                }
+            };
+        }
+    })();
 });
